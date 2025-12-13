@@ -1,0 +1,117 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  clerkId   String   @unique
+  email     String   @unique
+  role      String   @default("editor") // "admin" | "editor"
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  articles Article[]
+  shows    Show[]
+}
+
+model SiteSetting {
+  key   String @id
+  value String
+  type  String @default("string") // "string" | "json" | "boolean"
+}
+
+model Show {
+  id          String   @id @default(cuid())
+  title       String
+  description String
+  hostId      String
+  dayOfWeek   Int      // 0-6 (Sunday-Saturday)
+  startTime   String   // "14:00"
+  endTime     String   // "16:00"
+  isActive    Boolean  @default(true)
+  imageUrl    String?
+  createdBy   String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  host      Host      @relation(fields: [hostId], references: [id])
+  creator   User      @relation(fields: [createdBy], references: [id])
+  podcasts  Podcast[]
+}
+
+model Host {
+  id          String   @id @default(cuid())
+  name        String
+  bio         String?
+  imageUrl    String?
+  email       String?
+  phone       String?
+  socials     Json?    // { twitter: "", instagram: "", etc }
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  shows Show[]
+}
+
+model Article {
+  id          String   @id @default(cuid())
+  title       String
+  slug        String   @unique
+  content     String   // HTML from TipTap
+  excerpt     String?
+  imageUrl    String?
+  authorId    String
+  isPublished Boolean  @default(false)
+  publishedAt DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  author User @relation(fields: [authorId], references: [id])
+}
+
+model Podcast {
+  id            String   @id @default(cuid())
+  title         String
+  description   String
+  youtubeUrl    String
+  showId        String
+  episodeNumber Int?
+  publishedAt   DateTime?
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  show Show @relation(fields: [showId], references: [id])
+}
+
+model Sponsor {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  imageUrl    String
+  websiteUrl  String?
+  tier        String   @default("bronze") // "gold" | "silver" | "bronze"
+  isActive    Boolean  @default(true)
+  startDate   DateTime @default(now())
+  endDate     DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Media {
+  id           String   @id @default(cuid())
+  filename     String
+  originalName String
+  mimeType     String
+  size         Int
+  url          String
+  ikFileId     String?  // ImageKit file ID
+  uploadedBy   String
+  createdAt    DateTime @default(now())
+}
